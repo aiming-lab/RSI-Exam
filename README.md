@@ -163,6 +163,10 @@ Both are mounted by [`mount.yaml`](infra/prompts/mount.yaml); pass the template 
 
 ## 🤖 Harnesses & Models
 
+One command per harness is given below, and the exact command of every evaluated system is in
+[`docs/commands.md`](docs/commands.md). The commands read credentials from files in `keys/`, a
+folder that you create yourself and that git ignores.
+
 <details>
 <summary><b>codex</b> (GPT-6.2 Astra, GPT-6 Astra, GPT-6.2 Sol)</summary>
 
