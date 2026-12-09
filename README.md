@@ -400,11 +400,14 @@ Per-split boards and per-task trajectories for all nine models are at
 If you use RSI-Exam in your research, please cite:
 
 ```bibtex
-@misc{rsi-exam-2026,
-  title        = {RSI-Exam: Benchmarking Recursive Self-Improvement through Executable Research},
-  author       = {{RSI-Exam Team}},
-  year         = {2026},
-  howpublished = {\url{https://github.com/aiming-lab/RSI-Exam}}
+@misc{ye2026rsiexam10benchmarkingrecursive,
+      title={RSI-Exam 1.0: Benchmarking Recursive Self-Improvement through Executable Research},
+      author={Xinyu Ye and Kaiwen Xiong and Haoqin Tu and Siwei Han and Haonian Ji and Junlin Chen and Meng Chen and Jianwen Chen and Shi Qiu and Wenhao Zheng and Zhaoyang Wang and Huichi Zhou and Sicong Jiang and Haoting Zhang and Jiaqi Liu and Xingbo Du and Yanqing Liu and Nuo Yi and Peng Xia and Xiaoke Huang and Lei Cai and Fang Wu and Zijun Wang and Juncheng Wu and Siyu Lin and Yixuan Wang and Yiyang Zhou and Brian R. Bartoldson and Mingyu Chen and Sasha Cui and Haoyue Dai and Daize Dong and Jiawen Du and Zhenbang Du and Ansel Kaplan Erol and Shicheng Fan and Yangzhenyu Gao and Yifeng Guan and Qijun Han and Yuwei Han and Jinghai He and Thorben Jansen and Nanshan Jia and Yingxin Jia and Yanqiong Jiang and Bhavya Kailkhura and Chenxin Li and Hangqi Li and Jiahan Li and Kaican Li and Shangzhe Li and Yiyao Li and Yuchen Li and Zhi Li and Zhixu Li and Zhongzhi Li and Zongxia Li and Yuanze Lin and Yue Liu and Zhiwei Liu and Mengyao Lu and Yifan Lu and Nanqing Luo and Satya Sai Srinath Namburi GNVV and Junzhi Ning and Peizhi Niu and Mika Okamoto and Shu Pu and Tianhao Qi and Sucheng Ren and Chandan Singh and Haoran Sun and Jiankai Sun and Yehui Tang and Bo Wang and Chao Wang and Feng Wang and Jiayu Wang and Kangrui Wang and Tianfu Wang and Yuhan Wang and Dongxia Wu and Huaijin Wu and Xiyang Wu and Renqiu Xia and Zhiqiu Xia and Weihang Xiao and Hao Xiong and Xinyu Yang and Yaolong Yu and Long Yuan and Kaide Zeng and Congyu Zhang and Rongzhi Zhang and Tiezheng Zhang and Yuhui Zhang and Zhixian Zhang and Zongzheng Zhang and Bingchen Zhao and Haoyu Zhao and Yusheng Zhao and Jie Zhu and Rojin Ziaei and Meng Fang and Jingshen Wang and Zilong Zheng and Yu An and Hector Liu and Jiawei Zhou and Yuejiang Liu and Weitong Zhang and Xiao Wang and Ying Wei and Yao Lu and Tong Xie and Sheng Wang and Dongruo Zhou and Ningyu Zhang and Jiaheng Zhang and Manling Li and Linjie Li and Zhen-Yu Zhang and Calvin Xiao and Huan-ang Gao and Patrick Diamond and Jianqing Fan and Peter Glynn and Yun Li and Tengyu Ma and Yejin Choi and David Pennock and Jun Wang and Lei Xing and Alan Yuille and James Zou and Chaithanya Bandi and Vincent Sunn Chen and Steven Dillmann and Zhen Dong and Yuyin Zhou and Junchi Yan and Hongyi Wang and Linjun Zhang and Zeyu Zheng and Cihang Xie and Huaxiu Yao},
+      year={2026},
+      eprint={2612.12838},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2612.12838},
 }
 ```
 
