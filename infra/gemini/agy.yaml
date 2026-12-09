@@ -1,0 +1,13 @@
+# Mounts for Gemini 4 with antigravity-cli and agy 1.3.5. Host paths are given by environment variables:
+#   ARB_AGY_BIN     the agy 1.3.5 binary (sha256 b5385638...); the patched antigravity_cli.py copies it into the container as agy
+#   ARB_GEMINI_DIR  absolute path of this directory, infra/gemini
+# Never declare networks/network_mode here: harbor would skip egress control for main.
+services:
+  main:
+    volumes:
+      - "${ARB_AGY_BIN}:/opt/arb-agy:ro"
+      - "${ARB_GEMINI_DIR}/network_gate.py:/opt/arb-network-gate.py:ro"
+      - "${ARB_GEMINI_DIR}/agy_usage.py:/opt/arb-agy-usage.py:ro"
+      - "${ARB_GEMINI_DIR}/hooks.json:/root/.gemini/config/hooks.json:ro"
+      - "${ARB_GEMINI_DIR}/record_usage.py:/opt/arb-record-usage.py:ro"
+      - "${ARB_GEMINI_DIR}/hooks.json:/app/.agents/hooks.json:ro"

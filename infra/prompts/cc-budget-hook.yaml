@@ -1,0 +1,7 @@
+# claude-code only: mounts the PostToolUse hook that cc-settings*.json registers.
+# It runs /app/budget.py after every tool call and shows the line to the model.
+# Use together with mount.yaml. Requires ARB_BUDGET_HOOK (absolute path).
+services:
+  main:
+    volumes:
+      - "${ARB_BUDGET_HOOK}:/app/budget_hook.py:ro"

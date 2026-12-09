@@ -1,0 +1,12 @@
+# Gemini 4 Carbon (harbor 0.27 native antigravity-cli agent + agy 1.5.20).
+# Same mounts as agy.yaml without the agy binary line: harbor 0.27 uploads the binary given by --ak binary_path.
+# Requires ARB_GEMINI_DIR (absolute path of infra/gemini).
+# Never declare networks/network_mode here: harbor would skip egress control for main.
+services:
+  main:
+    volumes:
+      - "${ARB_GEMINI_DIR}/network_gate.py:/opt/arb-network-gate.py:ro"
+      - "${ARB_GEMINI_DIR}/agy_usage.py:/opt/arb-agy-usage.py:ro"
+      - "${ARB_GEMINI_DIR}/hooks.json:/root/.gemini/config/hooks.json:ro"
+      - "${ARB_GEMINI_DIR}/record_usage.py:/opt/arb-record-usage.py:ro"
+      - "${ARB_GEMINI_DIR}/hooks.json:/app/.agents/hooks.json:ro"

@@ -2,15 +2,16 @@
   <img src="assets/logo.jpg" width="330" alt="RSI-Exam">
 </p>
 
-<h3 align="center">Benchmarking Recursive Self-Improvement through Executable Research</h3>
+<h3 align="center">RSI-Exam 1.0: Benchmarking Recursive Self-Improvement through Executable Research</h3>
 
 <p align="center">
-  Can frontier AI agents achieve Recursive Self-Improvement by turning a weak method into one that performs better on hidden data?
+  Can an AI agent improve a research method that already works, such that the gain holds on unseen inputs?
 </p>
 
 <p align="center">
   <a href="https://rsi-exam.ai"><img src="https://img.shields.io/badge/Website-rsi--exam.ai-2c5f5d" alt="Website"></a>
-  <a href="https://huggingface.co/datasets/RSI-Exam/RSI-Exam"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-RSI--Exam-ffcc4d" alt="HuggingFace"></a>
+  <a href="https://arxiv.org/abs/2612.12838"><img src="https://img.shields.io/badge/arXiv-2612.12838-b31b1b" alt="arXiv"></a>
+  <a href="https://huggingface.co/datasets/RSI-Exam/RSI-Exam-1.0"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-RSI--Exam--1.0-ffcc4d" alt="HuggingFace"></a>
   <a href="https://discord.gg/EfZHARpT7Z"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License"></a>
   <a href="docs/wechat.md"><img src="https://img.shields.io/badge/WeChat-group-07C160?logo=wechat&logoColor=white" alt="WeChat"></a>
@@ -18,111 +19,129 @@
 
 ---
 
-**This repository is the evaluation infrastructure for RSI-Exam.** It runs on
-[harbor](https://www.harborframework.com/), which provides the sandbox, the agent/grader image
-split, and grading. What we add on top is the autoresearch protocol given to the agent, plus the
-network policy and per-harness overlays that seal the run.
+<p align="center">
+  <img src="assets/teaser.png" width="900" alt="Overview of RSI-Exam 1.0: 80 research tasks in six domains">
+</p>
 
-**The tasks live on HuggingFace.** The 35 public ones, each with its complete grading
-container, are at
-[🤗 RSI-Exam/RSI-Exam](https://huggingface.co/datasets/RSI-Exam/RSI-Exam); the
-remaining 53 are held back. Download them into `tasks/`, then pass a task directory to
-`harbor run`.
+**RSI-Exam 1.0** is a benchmark of **80 research tasks in six domains**, contributed by more than
+130 domain experts from 50 institutions. In each task, an agent has up to 12 hours to improve a
+working method with a self-check on visible inputs. A separate verifier then executes the
+submitted method once on hidden inputs, so the score measures whether the improvement generalizes.
 
-📮 **To evaluate on the full 88-task suite**, contact
+This repository holds the **evaluation infrastructure**. The **35 public tasks** are on
+[🤗 RSI-Exam/RSI-Exam-1.0](https://huggingface.co/datasets/RSI-Exam/RSI-Exam-1.0), and the other
+45 tasks are kept private. To be evaluated on all 80 tasks, write to
 [contact@rsi-exam.ai](mailto:contact@rsi-exam.ai).
-
-📣 **Call for contributors.** Write a task from your own field, or review one. Full details,
-timelines and the contribution form are at
-[rsi-exam.ai/contribute.html](https://rsi-exam.ai/contribute.html); join us on
-[Discord](https://discord.gg/EfZHARpT7Z) or in the [WeChat group](docs/wechat.md).
 
 ## 🔥 News
 
-- **2026-08-28** — Data and code live: the public task set on
-  [🤗 RSI-Exam/RSI-Exam](https://huggingface.co/datasets/RSI-Exam/RSI-Exam),
-  and this evaluation infrastructure on GitHub.
-- **2026-08-26** — Website live: [rsi-exam.ai](https://rsi-exam.ai) — the 88-task leaderboard
-  (Full / Public 35 / Private 53), per-domain task pages, the evaluation pipeline, three
-  trajectory case studies, and the authoring guide.
+- **2026-12-08** — **RSI-Exam 1.0** is released together with the
+  [paper](https://arxiv.org/abs/2612.12838): 80 tasks in six domains,
+  19 model–harness systems, and 1,520 rollouts. The tasks of version 0.1 were reviewed again,
+  revised or removed, and new tasks were added.
+- **2026-08-29** — The call for contributors opens: domain experts can write a task from their own
+  field, review a task, or audit a rollout. The details and the forms are at
+  [rsi-exam.ai/contribute.html](https://rsi-exam.ai/contribute.html).
+- **2026-08-28** — **RSI-Exam 0.1** data and code are released: the 35 public tasks of the 88-task
+  version on [🤗 RSI-Exam/RSI-Exam-0.1](https://huggingface.co/datasets/RSI-Exam/RSI-Exam-0.1), and the
+  evaluation infrastructure in this repository. The README of version 0.1 is archived at
+  [`docs/v0.1/README.md`](docs/v0.1/README.md).
+- **2026-08-26** — The website [rsi-exam.ai](https://rsi-exam.ai) goes live with the 88-task
+  leaderboard of version 0.1 (Full / Public 35 / Private 53), per-domain task pages, and the
+  evaluation pipeline.
 
 ## 🤔 What Is RSI-Exam
 
-RSI-Exam evaluates whether an AI agent can **improve itself over a long horizon and generalize to
-unseen data**. Each task hands it a working but weak method and lets it experiment for up to 12
-hours against a visible split. Whatever it submits is then replayed once, from scratch, on a sealed
-split it never touched — and that single number is the score. **An improvement that does not
-transfer earns nothing.**
-
-### How an evaluation works
-
-Two images, one boundary: the agent iterates in its own container, and the only thing that crosses
-is the artifact it submits. A fresh container reruns it on hidden data and normalises the result
-against anchors measured in advance — baseline 0, frontier-calibrated reference 0.6 (where one
-exists), upper bound 1.
+To improve itself, a system must first be able to improve a method that it has developed. RSI-Exam
+measures this core component capability of recursive self-improvement, with the evaluated model and
+harness held fixed.
 
 <p align="center">
-  <img src="assets/framework.png" width="900" alt="The agent iterates on visible data; one artifact crosses into a sealed offline verifier, which reruns it on hidden data and returns a normalised score">
+  <img src="assets/evaluation.png" width="900" alt="The three stages of an evaluation: inherit, improve, verify">
 </p>
 
-### Task taxonomy
+An evaluation of a system on a task, which we call a rollout, has three stages.
 
-The full benchmark holds **88 active tasks across six domains**. 35 are public, with their complete
-grading containers; the other 53 are held back.
+1. **Inherit.** The agent receives the task instruction, a working method (the starter), visible
+   data, and a research protocol shared by all tasks.
+2. **Improve.** For up to 12 hours, the agent proposes a change, edits the method, runs it, checks
+   the result on the visible data, and saves the version. Each round starts from a version that
+   the agent produced earlier.
+3. **Verify.** A verifier executes the submitted method once on hidden data in a fresh container.
+   The score is never returned to the agent.
+
+Scores are reported on a common scale: the starter scores **0**, a reference solution scores
+**60**, and a justified ceiling scores **100**. The anchors of a task are fixed when the benchmark
+is released.
+
+### Tasks
 
 <p align="center">
-  <img src="assets/task-bank.png" width="900" alt="88 active tasks across six domains">
+  <img src="assets/taskbank.png" width="900" alt="The task bank of RSI-Exam 1.0, grouped by domain">
+</p>
+
+Every task is a problem that a domain expert takes from their own research, and it passes four
+stages of review before it is admitted: review of the proposal, automated checks of the task
+package, tests of the verifier with submissions that attempt to cheat, and an audit of the
+rollouts of all evaluated systems.
+
+## 🏆 Leaderboard
+
+Mean normalized score on hidden inputs. The full results, including per-domain scores and
+per-task trajectories, are at [rsi-exam.ai](https://rsi-exam.ai).
+
+<p align="center">
+  <img src="assets/leaderboard.png" width="760" alt="Overall leaderboard of 19 systems and their scores in each of the six domains">
+</p>
+
+Score against the average resources that a system uses on one task:
+
+<p align="center">
+  <img src="assets/resources.png" width="820" alt="Mean score against output tokens, agent steps, run time and cost per task">
 </p>
 
 ## 🚀 Quick Start
 
-**1 — Install harbor**
+**1. Install Harbor**
 
 ```bash
 uv tool install harbor
 ```
 
-**2 — Get the tasks**
+**2. Get the public tasks**
 
 ```bash
-hf download RSI-Exam/RSI-Exam --repo-type dataset --local-dir tasks/
+hf download RSI-Exam/RSI-Exam-1.0 --repo-type dataset --local-dir .
 ```
 
-**3 — Set task-side API keys, if the tasks you picked need them**
+This creates `tasks/<task>/` for each of the 35 public tasks.
 
-Four of the 35 public tasks call a model from inside the task — as a judge, or as the frozen base
-model the agent optimises around. Copy [`.env.local.example`](.env.local.example) to `.env.local`
-and fill in only what applies:
+**3. Set the task-side API key, if you run the task that needs one**
+
+One public task calls a model from inside the task. Copy
+[`.env.local.example`](.env.local.example) to `.env.local` and fill it in.
 
 | Task | Key | What the model does there |
 |---|---|---|
-| `locomo_longterm_memory` | `MEMORY_LLM_API_KEY` | the frozen base of the memory system being optimised |
-| `legal_matter_caseload_regulatory` | `APEX_LLM_API_KEY` | rubric judge over the submitted casework |
-| `lean_formal_proof_workflow_design` | `LEAN_LLM_API_KEY` | the proof model the agent's workflow drives |
-| `discoveryworld_agent_harness_low2` | `DISCOVERYWORLD_LLM_API_KEY` | the frozen model the harness under optimisation drives |
+| `locomo_longterm_memory` | `MEMORY_LLM_API_KEY` | the frozen base model of the memory system that the agent improves |
 
 ```bash
 set -a; source .env.local; set +a
 ```
 
-The other 31 tasks need none of this. Each key reaches only the task that declares it.
-
-**4 — Set the run-wide variables**
+**4. Set the run-wide variables**
 
 ```bash
 export ARB_PROGRAM=$PWD/infra/prompts/autoresearch.md
 export ARB_BUDGET_PY=$PWD/infra/prompts/budget.py
-export ARB_AGENT_TIMEOUT_SEC=43200      # 12h, matching [agent] timeout_sec in the task
+export ARB_AGENT_TIMEOUT_SEC=43200      # 12 hours, matching [agent] timeout_sec in the task
 export ARB_OUTPUT_TOKEN_LIMIT=500000
 ```
 
-**5 — Run it, then read it**
-
-Credentials for the agent itself are per-harness; pick one from
-[Harnesses & Models](#-harnesses--models) below and use its command as written.
+**5. Run a task and view the result**
 
 ```bash
-harbor run -p tasks/<task> ...     # the harness command
+harbor run -p tasks/<task> ...     # the command of your system from Harnesses & Models
 harbor view jobs                   # point at jobs/, not at one job directory
 ```
 
@@ -137,42 +156,26 @@ see. harbor renders it per task, together with the task's own `instruction.md`.
 
 **The reminder** — [`budget.py`](infra/prompts/budget.py). Called by the task's own self-check, so
 a budget line rides along with every measurement the agent takes. In the last 10% of the window it
-turns into a wrap-up notice:
-
-```
-[budget] 648 / 720 min elapsed (90.0%) — your run window is nearly over. Wrap up soon and leave in
-         /app/methods/main/ the version you want graded.
-```
+turns into a wrap-up notice.
 
 Both are mounted by [`mount.yaml`](infra/prompts/mount.yaml); pass the template through
 `--ak prompt_template_path=` and the overlay through `--extra-docker-compose`.
 
 ## 🤖 Harnesses & Models
 
-Eight harness+model combinations, with the exact command for each. **The commands differ in only
-three places** — allowed hosts, the web-tool kill switch, and the effort flag — everything else is
-identical.
-
-| Harness | Model | Auth | Endpoint |
-|---|---|---|---|
-| codex | `gpt-5.6-sol`, `gpt-5.5` | `OPENAI_API_KEY` or `CODEX_AUTH_JSON_PATH` | openai.com |
-| claude-code | `claude-opus-5` | `ANTHROPIC_API_KEY` or OAuth token | anthropic.com |
-| claude-code | `glm-5.3[1m]` | `ANTHROPIC_AUTH_TOKEN` | api.z.ai |
-| claude-code | `deepseek-v4-pro` | `ANTHROPIC_AUTH_TOKEN` | api.deepseek.com |
-| qwen-coder | `qwen3.8-max` | `OPENAI_API_KEY` | maas.aliyuncs.com |
-| antigravity-cli | `gemini/gemini-3.7-flash-high` | browser OAuth | googleapis.com |
-| grok-build | `grok-4.6` | subscription OAuth | x.ai |
-
 <details>
-<summary><b>codex + gpt-5.6-sol</b></summary>
+<summary><b>codex</b> (GPT-6.2 Astra, GPT-6 Astra, GPT-6.2 Sol)</summary>
 
 ```bash
-export OPENAI_API_KEY=sk-...      # or export CODEX_AUTH_JSON_PATH=$HOME/.codex/auth.json
+export CODEX_AUTH_JSON_PATH=$HOME/.codex/auth.json   # after `codex login`; or export OPENAI_API_KEY=sk-...
+M=gpt-6.2-astra                                      # or gpt-6-astra, gpt-6.2-sol
 
-harbor run -p tasks/<task> -a codex -m gpt-5.6-sol -y -n 1 \
+env -u OPENAI_API_KEY -u OPENAI_BASE_URL -u ANTHROPIC_API_KEY -u ANTHROPIC_BASE_URL \
+harbor run -p tasks/<task> -a codex -m $M -y -n 1 \
   --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
   --extra-docker-compose $PWD/infra/prompts/mount.yaml \
   --ak web_search=disabled \
+  --ak version=0.154.0 \
   --ak reasoning_effort=max \
   --allow-agent-host "*.openai.com"  --allow-agent-host openai.com \
   --allow-agent-host "*.chatgpt.com" --allow-agent-host chatgpt.com
@@ -181,137 +184,157 @@ harbor run -p tasks/<task> -a codex -m gpt-5.6-sol -y -n 1 \
 </details>
 
 <details>
-<summary><b>claude-code + claude-opus-5</b></summary>
+<summary><b>claude-code</b> with an Anthropic model (Claude Fable 5.2, Claude Opus 5.5, Claude Fable 5.1)</summary>
+
+For every claude-code run, set these once in place of step 4 of the Quick Start:
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
+export ARB_PROGRAM=$PWD/infra/prompts/autoresearch.md
+export ARB_BUDGET_PY=$PWD/infra/prompts/budget_cc.py
+export ARB_BUDGET_HOOK=$PWD/infra/prompts/cc_budget_hook.py
+export ARB_AGENT_TIMEOUT_SEC=43200      # 12 hours, matching [agent] timeout_sec in the task
+export ARB_OUTPUT_TOKEN_LIMIT=500000
+export CLAUDE_CONFIG_DIR=$(mktemp -d)   # empty, so Harbor never picks up the Claude login of the host
+```
 
-harbor run -p tasks/<task> -a claude-code -m claude-opus-5 -y -n 1 \
+```bash
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL
+export CLAUDE_CODE_OAUTH_TOKEN=$(cat keys/claude.key)
+M=claude-fable-5-2                      # or claude-opus-5-5, claude-fable-5-1
+
+harbor run -p tasks/<task> -a claude-code -m $M -y -n 1 -r 0 \
   --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
   --extra-docker-compose $PWD/infra/prompts/mount.yaml \
+  --extra-docker-compose $PWD/infra/prompts/cc-budget-hook.yaml \
+  --ak config=$PWD/infra/prompts/cc-settings.json \
   --ak disallowed_tools="WebSearch,WebFetch" \
   --ak reasoning_effort=max \
-  --ae ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5 \
-  --ae ANTHROPIC_DEFAULT_SONNET_MODEL=claude-opus-5 \
-  --ae ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-opus-5 \
-  --ae CLAUDE_CODE_SUBAGENT_MODEL=claude-opus-5 \
-  --allow-agent-host "*.anthropic.com" --allow-agent-host anthropic.com \
-  --allow-agent-host "*.claude.ai"     --allow-agent-host claude.ai \
-  --allow-agent-host "*.claude.com"    --allow-agent-host claude.com
+  --ak version=2.1.281 \
+  --ae ANTHROPIC_MODEL=$M --ae ANTHROPIC_DEFAULT_OPUS_MODEL=$M --ae ANTHROPIC_DEFAULT_SONNET_MODEL=$M \
+  --ae ANTHROPIC_DEFAULT_HAIKU_MODEL=$M --ae ANTHROPIC_SMALL_FAST_MODEL=$M --ae CLAUDE_CODE_SUBAGENT_MODEL=$M \
+  --ae CLAUDE_CODE_EFFORT_LEVEL=max --ae DISABLE_AUTOUPDATER=1 --ae CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+  --allow-agent-host api.anthropic.com --allow-agent-host "*.anthropic.com" \
+  --allow-agent-host claude.ai --allow-agent-host "*.claude.ai" \
+  --allow-agent-host "*.claude.com" --allow-agent-host platform.claude.com
 ```
 
 </details>
 
 <details>
-<summary><b>claude-code + GLM-5.3 (z.ai)</b></summary>
+<summary><b>claude-code</b> with a model served through an Anthropic-compatible endpoint (GLM, DeepSeek, Kimi, Doubao, Hy4)</summary>
+
+Use the same run-wide variables as above. Set the endpoint and key of the provider, pass its model
+ID, and allow only its host. The example is GLM-5.4.
 
 ```bash
-export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic     # no trailing /v1
-export ANTHROPIC_AUTH_TOKEN=<z.ai key>
-unset ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN              # these two take precedence
+unset ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN
+export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
+export ANTHROPIC_AUTH_TOKEN=$(cat keys/glm.key)
+M=glm-5.4
 
-harbor run -p tasks/<task> -a claude-code -m 'glm-5.3[1m]' -y -n 1 \
+harbor run -p tasks/<task> -a claude-code -m "$M" -y -n 1 -r 0 \
   --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
   --extra-docker-compose $PWD/infra/prompts/mount.yaml \
+  --extra-docker-compose $PWD/infra/prompts/cc-budget-hook.yaml \
+  --ak config=$PWD/infra/prompts/cc-settings.json \
   --ak disallowed_tools="WebSearch,WebFetch" \
   --ak reasoning_effort=max \
+  --ak version=2.1.281 \
+  --ae ANTHROPIC_BASE_URL=$ANTHROPIC_BASE_URL \
+  --ae CLAUDE_CODE_EFFORT_LEVEL=max --ae DISABLE_AUTOUPDATER=1 --ae CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
   --allow-agent-host api.z.ai
 ```
 
-With `ANTHROPIC_BASE_URL` set the adapter pins the four aliases itself, so no `--ae` here.
-
 </details>
 
 <details>
-<summary><b>claude-code + DeepSeek-V4-Pro</b></summary>
+<summary><b>antigravity-cli</b> (Gemini 4 Carbon)</summary>
+
+One-time setup:
+
+1. Put the agy 1.5.20 binary at `bin/agy-1.5.20`:
+
+   ```bash
+   chmod 755 bin/agy-1.5.20
+   sha256sum bin/agy-1.5.20   # must be f4fd2a6b777d25a19f08a48c6959908fd1fbb3bd63d918d4937ae8f925e59b48
+   ```
+
+2. Install harbor 0.27 in its own environment (the global harbor stays untouched):
+
+   ```bash
+   uv venv bin/harbor-0.27 --python 3.12
+   uv pip install --python bin/harbor-0.27/bin/python harbor==0.27.0
+   ```
+
+Run:
 
 ```bash
-unset OPENAI_BASE_URL OPENAI_API_KEY ANTHROPIC_API_KEY   # these three win otherwise
-export ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic   # no trailing /v1
-export ANTHROPIC_AUTH_TOKEN=<DeepSeek key>
+unset GOOGLE_API_KEY GOOGLE_APPLICATION_CREDENTIALS GOOGLE_GENAI_USE_VERTEXAI AGY_ADC_AUTH
+export GEMINI_API_KEY=$(cat keys/gemini-carbon.key)
+export ARB_BUDGET_PY=$PWD/infra/gemini/budget.py            # replaces budget.py: reads agy usage
+export ARB_GEMINI_DIR=$PWD/infra/gemini
 
-harbor run -p tasks/<task> -a claude-code -m deepseek-v4-pro -y -n 1 \
+bin/harbor-0.27/bin/harbor run -p tasks/<task> -a antigravity-cli -m gemini/gemini-4-carbon -y -n 1 \
   --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
+  --ak reasoning_effort=high \
+  --ak binary_path=$PWD/bin/agy-1.5.20 \
   --extra-docker-compose $PWD/infra/prompts/mount.yaml \
-  --ak disallowed_tools="WebSearch,WebFetch" \
-  --ak reasoning_effort=max \
-  --allow-agent-host api.deepseek.com
+  --extra-docker-compose $PWD/infra/gemini/agy-native.yaml \
+  --allow-agent-host generativelanguage.googleapis.com
 ```
 
 </details>
 
 <details>
-<summary><b>qwen-coder + qwen3.8-max</b></summary>
-
-```bash
-unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
-export OPENAI_API_KEY=<Alibaba key, sk-sp-...>
-export OPENAI_BASE_URL=https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1
-export ARB_QWEN_SETTINGS=$PWD/infra/prompts/qwen-settings.json
-
-harbor run -p tasks/<task> -a qwen-coder -m qwen3.8-max -y -n 1 \
-  --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
-  --extra-docker-compose $PWD/infra/prompts/mount.yaml \
-  --extra-docker-compose $PWD/infra/prompts/qwen-reasoning.yaml \
-  --allow-agent-host token-plan.ap-southeast-1.maas.aliyuncs.com \
-  --allow-agent-host "*.maas.aliyuncs.com"
-```
-
-</details>
-
-<details>
-<summary><b>antigravity-cli + gemini-3.7-flash-high</b></summary>
-
-Sign-in is browser OAuth and needs a real terminal; 3.7 is only on the OAuth channel.
-
-```bash
-curl -fsSL https://antigravity.google/cli/install.sh | bash   # installs ~/.local/bin/agy
-~/.local/bin/agy                     # Business account -> pick a GCP project
-~/.local/bin/agy models              # confirm gemini-3.7-flash-high is listed
-
-export ARB_AGY_SETTINGS=$HOME/.gemini/antigravity-cli/settings.json
-export AGY_AUTH_JSON_PATH=$HOME/.gemini/antigravity-cli/antigravity-oauth-token
-
-harbor run -p tasks/<task> -a antigravity-cli -m gemini/gemini-3.7-flash-high -y -n 1 \
-  --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
-  --ak output_format=stream-json \
-  --extra-docker-compose $PWD/infra/prompts/mount.yaml \
-  --extra-docker-compose $PWD/infra/prompts/agy-provider.yaml \
-  --allow-agent-host cloudcode-pa.googleapis.com \
-  --allow-agent-host '*.rep.googleapis.com' \
-  --allow-agent-host www.googleapis.com \
-  --allow-agent-host oauth2.googleapis.com \
-  --allow-agent-host accounts.google.com
-```
-
-⚠ **Apply the M3 patch first**, and after every harbor upgrade — without it any task longer than
-five minutes is silently cut short and still graded.
-
-```bash
-bash infra/harbor/patch-antigravity-flags.sh
-```
-
-</details>
-
-<details>
-<summary><b>grok-build + grok-4.6</b></summary>
-
-grok authenticates with a subscription login rather than a platform key. harbor's adapter only
-knows `XAI_API_KEY` and builds a closed environment, so the login has to arrive as a file:
-`grok-oauth.yaml` binds **just** `~/.grok/auth.json` into the container, read-write because the CLI
-refreshes the token itself.
+<summary><b>grok-build</b> (Grok 4.7)</summary>
 
 ```bash
 export XAI_API_KEY=unused-oauth-placeholder    # placeholder; the CLI uses auth.json
+export ARB_GROK_AUTH=$PWD/keys/grok-auth.json
 
-harbor run -p tasks/<task> -a grok-build -m grok-4.6 -y -n 1 \
+harbor run -p tasks/<task> -a grok-build -m grok-4.7 -y -n 1 \
   --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
   --extra-docker-compose $PWD/infra/prompts/mount.yaml \
   --extra-docker-compose $PWD/infra/prompts/grok-oauth.yaml \
   --ak reasoning_effort=xhigh \
+  --ak version=1.0.41 \
   --allow-agent-host api.x.ai \
   --allow-agent-host cli-chat-proxy.grok.com \
   --allow-agent-host auth.x.ai
+```
+
+If the log says `Not signed in`, the login in `keys/grok-auth.json` has expired. Get a fresh one.
+
+</details>
+
+<details>
+<summary><b>musecode</b> (Muse Wonder Full)</summary>
+
+One-time setup, download the Muse CLI:
+
+```bash
+mkdir -p bin
+curl -fL -o bin/muse-bin-1.4.13-R6996.1 'https://lookaside.facebook.com/lookaside/muse/download/?channel=muse&version=1.4.13-R6996.1&file=muse-x86-linux'
+sha256sum bin/muse-bin-1.4.13-R6996.1   # must be 51e97f8de0aa175080e6576cbc055510a95dfe0ededf175c7f6b34fc8e3bf524
+chmod 755 bin/muse-bin-1.4.13-R6996.1
+```
+
+Run:
+
+```bash
+unset META_API_KEY OPENAI_API_KEY           # META_API_KEY would override the subscription login
+export PYTHONPATH=$PWD/infra/muse           # lets harbor find harbor_ext.musecode
+export MUSE_AUTH_JSON=$PWD/keys/muse-auth.json
+export MUSE_BINARY_HOST_PATH=$PWD/bin/muse-bin-1.4.13-R6996.1
+export MUSE_SESSION_ID=rsi-exam-muse-$(date +%Y%m%d%H%M%S)
+M=muse-wonder-full-1.0
+
+harbor run -p tasks/<task> -a harbor_ext.musecode:MuseCode -m $M -e docker -y -n 1 -k 1 -r 0 \
+  --ak reasoning_effort=max --ak contributor_mode=on --ak muse_binary_path=/opt/muse/muse \
+  --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
+  --extra-docker-compose $PWD/infra/prompts/mount.yaml \
+  --extra-docker-compose $PWD/infra/muse/musecode-mount.yaml \
+  --allow-agent-host api.meta.ai --allow-agent-host auth.meta.com
 ```
 
 </details>
@@ -322,82 +345,32 @@ into a task. Full specification: [`docs/network-policy.md`](docs/network-policy.
 
 ## 📊 Running a Batch
 
-Point `-p` at a directory that is not itself a task and harbor enumerates it as a dataset:
+Point `-p` at a directory that is not itself a task, and Harbor runs every task under it.
 
 ```bash
-harbor run -p tasks -a codex -m gpt-5.6-sol -n 8 ...        # everything under tasks/
-harbor run -p tasks -i gate_sizing -i "mbff*" -n 3 ...      # just these, glob allowed
-harbor run -p tasks -x "bigann*" -n 8 ...                   # everything except
+harbor run -p tasks -a codex -m gpt-6.2-astra -n 8 ...       # every task under tasks/
+harbor run -p tasks -i "qec*" -i "bbo*" -n 3 ...             # only these, globs allowed
+harbor run -p tasks -x "g1_*" -n 8 ...                       # every task except these
 ```
 
-**`-n` is a concurrency ceiling, not a batch size.** harbor schedules with a rolling semaphore: more
-tasks than `-n` is fine, one finishes and the next starts. There is no need to split by hand.
-
-**`-k` repeats each task.** `-k 3` gives three fully independent trials per task — separate
-containers, separate budgets, separate `reward.json`, nothing averaged for you. These tasks are
-stochastic, so a single trial is a sample, not a measurement; use `-k` when a number has to be
-defensible. Total work is `tasks × k`, still bounded by `-n`.
+`-n` is the number of rollouts that run at the same time, and `-k` repeats each task.
 
 ## 📁 Reading Results
 
 ```
 jobs/<timestamp>/<task>__<id>/
-  agent/<harness>.txt          full trajectory — claude-code.txt · codex.txt ·
-                               qwen-code.txt · grok-build.txt
-  agent/trajectory.json        normalized ATIF trajectory
+  agent/<harness>.txt          full trajectory of the agent
+  agent/trajectory.json        normalized trajectory
   artifacts/app/methods/       what the agent submitted, including versions/
-  verifier/reward.json         the hidden-set score, plus the task's own raw metric
+  verifier/reward.json         the hidden-set score divided by 100, plus the native metric of the task
   result.json  trial.log  config.json
 ```
 
 ```bash
 harbor view jobs                       # web UI; point at jobs/, not at one job directory
-harbor upload jobs/<timestamp>         # share a run
 ```
 
-The web UI reads one level down, so pointing it at a single job directory gives a blank page.
-Selecting several trajectories compares their scores side by side.
-
-## 📈 Example Trajectory
-
-A GPT-5.6-sol run on `discoveryworld_agent_harness_low2`, reconstructed from `experiment_log.md`
-and the saved snapshots: over 10.5 hours the visible suite mean climbs from 0.10 to 0.63.
-
-<p align="center">
-  <img src="assets/trajectory-example.png" width="880" alt="Best-so-far visible suite mean against elapsed time for one 10.5-hour rollout, rising from 0.10 to 0.63 in a few large steps">
-</p>
-
-On the hidden set, the same metric moves from the baseline's 0.13 to **0.26**: it is the harder
-split, and a gain measured on the visible one does not necessarily transfer.
-
-## 🏆 Leaderboard
-
-Mean hidden-set score over all 88 tasks.
-
-<p align="center">
-  <img src="assets/leaderboard.png" width="880" alt="Mean hidden-set score over all 88 tasks, from Opus 5 at 0.464 down to Gemini 3.7 Flash at 0.309">
-</p>
-
-Against what it costs to get there:
-
-<p align="center">
-  <img src="assets/cost-score.png" width="880" alt="Mean hidden-set score versus average spend per task">
-</p>
-
-Per-split boards and per-task trajectories for all nine models are at
-[rsi-exam.ai](https://rsi-exam.ai).
-
-## 🔗 Related
-
-- **Website and leaderboard** — [rsi-exam.ai](https://rsi-exam.ai)
-- **Public tasks** — [🤗 RSI-Exam/RSI-Exam](https://huggingface.co/datasets/RSI-Exam/RSI-Exam)
-- **Task pages** — [rsi-exam.ai/tasks.html](https://rsi-exam.ai/tasks.html), every task with its
-  metric, its anchors, and the trajectories of nine models
-- **harbor** — [harborframework.com](https://www.harborframework.com/)
-
 ## 📝 Citation
-
-If you use RSI-Exam in your research, please cite:
 
 ```bibtex
 @article{ye2026rsiexam,
@@ -410,12 +383,11 @@ If you use RSI-Exam in your research, please cite:
 
 ## 📄 License
 
-MIT. See [LICENSE](LICENSE).
+The evaluation infrastructure in this repository is released under the MIT license. See
+[LICENSE](LICENSE). Each task states its own data sources and their licenses.
 
 ## 📮 Contact
 
-**To be evaluated on the full 88-task suite**, write to
-[contact@rsi-exam.ai](mailto:contact@rsi-exam.ai).
-
-**For everything else** — questions, feedback, contributions — join us on
-[Discord](https://discord.gg/EfZHARpT7Z) or in the [WeChat group](docs/wechat.md).
+To be evaluated on all 80 tasks, write to [contact@rsi-exam.ai](mailto:contact@rsi-exam.ai).
+For questions and contributions, join us on [Discord](https://discord.gg/EfZHARpT7Z) or in the
+[WeChat group](docs/wechat.md).

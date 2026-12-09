@@ -33,3 +33,9 @@ auth.json
 # checkpoint (PANN Cnn14, under freesound .../sota/assets/) IS shipped via git-lfs and is not ignored.
 tasks/ai/mle/**/solution/methods/**/weights/
 tasks/ai/post/**/solution/methods/**/weights/
+
+# per-model key files for the claude-code commands in README (Harnesses & Models)
+keys/
+
+# CLI binaries and the harbor copy used by the Gemini 4 command in README
+bin/

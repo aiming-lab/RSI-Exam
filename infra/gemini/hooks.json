@@ -1,0 +1,32 @@
+{
+  "rsi-network-policy": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /opt/arb-network-gate.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "rsi-usage-ledger": {
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "python3 /opt/arb-record-usage.py",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 /opt/arb-record-usage.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

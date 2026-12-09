@@ -1,0 +1,12 @@
+# Bind-mounts the pinned muse binary into the agent container so agent-setup
+# never has to reach the CDN (a sealed task's setup phase does NOT merge
+# --allow-agent-host, so a download there fails hard).
+#
+# Requires MUSE_BINARY_HOST_PATH (absolute host path to muse-x86-linux).
+#
+# NEVER declare networks/ or network_mode here: harbor skips egress control for
+# `main` when an overlay touches them, and the seal silently disappears.
+services:
+  main:
+    volumes:
+      - "${MUSE_BINARY_HOST_PATH}:/opt/muse/muse:ro"

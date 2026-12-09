@@ -1,0 +1,53 @@
+{
+  "enableTelemetry": false,
+  "gcp": {
+    "project": "YOUR_GCP_PROJECT",
+    "location": "global"
+  },
+  "permissions": {
+    "allow": [
+      "command(*)",
+      "read_file(*)",
+      "write_file(*)"
+    ],
+    "deny": [
+      "read_url(*)",
+      "execute_url(*)"
+    ]
+  },
+  "trustedWorkspaces": [
+    "/app"
+  ],
+  "hooks": {
+    "rsi-network-policy": {
+      "PreToolUse": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "python3 /opt/arb-network-gate.py",
+              "timeout": 10
+            }
+          ]
+        }
+      ]
+    },
+    "rsi-usage-ledger": {
+      "PostInvocation": [
+        {
+          "type": "command",
+          "command": "python3 /opt/arb-record-usage.py",
+          "timeout": 10
+        }
+      ],
+      "Stop": [
+        {
+          "type": "command",
+          "command": "python3 /opt/arb-record-usage.py",
+          "timeout": 10
+        }
+      ]
+    }
+  }
+}

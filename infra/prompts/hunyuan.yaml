@@ -1,0 +1,13 @@
+# Hunyuan (hy4-preview) only.
+# 1) The endpoint accepts only "Authorization: Bearer <key>". harbor hands a host-side key to
+#    claude-code as ANTHROPIC_API_KEY (sent as x-api-key -> 401), so the key is exported as
+#    ARB_HUNYUAN_BEARER instead and set here as the container's ANTHROPIC_AUTH_TOKEN.
+# 2) hy4-preview is text-only (image and PDF content is silently dropped by the endpoint), so the
+#    PreToolUse guard registered in cc-settings-hunyuan.json refuses Read on images and PDFs.
+# Requires ARB_HY_READ_GUARD and ARB_HUNYUAN_BEARER.
+services:
+  main:
+    volumes:
+      - "${ARB_HY_READ_GUARD}:/app/hy_read_guard.py:ro"
+    environment:
+      ANTHROPIC_AUTH_TOKEN: "${ARB_HUNYUAN_BEARER:?export ARB_HUNYUAN_BEARER}"
