@@ -5,7 +5,7 @@
 <h3 align="center">RSI-Exam 1.0: Benchmarking Recursive Self-Improvement through Executable Research</h3>
 
 <p align="center">
-  Can an AI agent improve a research method that already works, such that the gain holds on unseen inputs?
+  Can frontier AI agents improve a working research method, and does the improvement hold on inputs they never see?
 </p>
 
 <p align="center">
