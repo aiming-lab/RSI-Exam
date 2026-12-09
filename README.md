@@ -400,14 +400,11 @@ Per-split boards and per-task trajectories for all nine models are at
 If you use RSI-Exam in your research, please cite:
 
 ```bibtex
-@misc{ye2026rsiexam10benchmarkingrecursive,
-      title={RSI-Exam 1.0: Benchmarking Recursive Self-Improvement through Executable Research},
-      author={Xinyu Ye and Kaiwen Xiong and Haoqin Tu and Siwei Han and Haonian Ji and Junlin Chen and Meng Chen and Jianwen Chen and Shi Qiu and Wenhao Zheng and Zhaoyang Wang and Huichi Zhou and Sicong Jiang and Haoting Zhang and Jiaqi Liu and Xingbo Du and Yanqing Liu and Nuo Yi and Peng Xia and {{\ldots}} and Patrick Diamond and Jianqing Fan and Peter Glynn and Yun Li and Tengyu Ma and Yejin Choi and David Pennock and Jun Wang and Lei Xing and Alan Yuille and James Zou and Chaithanya Bandi and Vincent Sunn Chen and Steven Dillmann and Zhen Dong and Yuyin Zhou and Junchi Yan and Hongyi Wang and Linjun Zhang and Zeyu Zheng and Cihang Xie and Huaxiu Yao},
-      year={2026},
-      eprint={2612.12838},
-      archivePrefix={arXiv},
-      primaryClass={cs.AI},
-      url={https://arxiv.org/abs/2612.12838},
+@article{ye2026rsiexam,
+  title   = {{RSI-Exam} 1.0: Benchmarking Recursive Self-Improvement through Executable Research},
+  author  = {Xinyu Ye and Kaiwen Xiong and Haoqin Tu and Siwei Han and Haonian Ji and Junlin Chen and Meng Chen and Jianwen Chen and Shi Qiu and Wenhao Zheng and Zhaoyang Wang and Huichi Zhou and Sicong Jiang and Haoting Zhang and Jiaqi Liu and Xingbo Du and Yanqing Liu and Nuo Yi and Peng Xia and {{\ldots}} and Patrick Diamond and Jianqing Fan and Peter Glynn and Yun Li and Tengyu Ma and Yejin Choi and David Pennock and Jun Wang and Lei Xing and Alan Yuille and James Zou and Chaithanya Bandi and Vincent Sunn Chen and Steven Dillmann and Zhen Dong and Yuyin Zhou and Junchi Yan and Hongyi Wang and Linjun Zhang and Zeyu Zheng and Cihang Xie and Huaxiu Yao},
+  journal = {arXiv preprint arXiv:2612.12838},
+  year    = {2026}
 }
 ```
 
