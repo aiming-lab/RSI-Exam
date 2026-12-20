@@ -43,7 +43,25 @@ def codex() -> int | None:
 def claude_logs() -> list[str]:
     # harbor points CLAUDE_CONFIG_DIR at /logs/agent/sessions, not ~/.claude.
     roots = [os.environ.get("CLAUDE_CONFIG_DIR"), os.path.expanduser("~/.claude")]
-    return [f"{r}/projects/-app/*.jsonl" for r in roots if r]
+    return [f"{r}/projects/-app/**/*.jsonl" for r in roots if r]
+
+
+def _muse_sessions() -> tuple[str | None, list[str]]:
+    """Active Muse Code root session.jsonl and any nested subagent session.jsonl files."""
+    bases = [os.environ.get("XDG_DATA_HOME"), "/logs/agent/musecode/xdg-data"]
+    candidates = []
+    for base in dict.fromkeys(b for b in bases if b):
+        sroot = os.path.join(base, "muse", "sessions")
+        for f in glob.glob(f"{sroot}/**/session.jsonl", recursive=True):
+            if "subagent" not in os.path.relpath(f, sroot).split(os.sep):
+                candidates.append(f)
+    if not candidates:
+        return None, []
+    root = max(candidates, key=os.path.getmtime)
+    subs = sorted(
+        glob.glob(f"{os.path.dirname(root)}/subagent/**/session.jsonl", recursive=True)
+    )
+    return root, [root, *subs]
 
 
 def _lines(pattern: str):
@@ -77,6 +95,27 @@ def started_at() -> dt.datetime | None:
                 return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
         except Exception:
             continue
+    # musecode stores logs under /logs/agent/musecode/ (not top-level *.txt) and
+    # stamps session events with "recorded_at" in Unix microseconds.
+    muse_root, _ = _muse_sessions()
+    if muse_root:
+        try:
+            with open(muse_root, errors="ignore") as fh:
+                for line in fh:
+                    try:
+                        micros = json.loads(line).get("recorded_at")
+                        if (
+                            isinstance(micros, (int, float))
+                            and not isinstance(micros, bool)
+                            and micros > 0
+                        ):
+                            return dt.datetime.fromtimestamp(
+                                micros / 1_000_000, dt.timezone.utc
+                            )
+                    except Exception:
+                        continue
+        except OSError:
+            pass
     # Every harness gets its stdout teed here when the agent phase starts.
     stamps = [os.path.getmtime(f) for f in glob.glob("/logs/agent/*.txt")]
     if stamps:
@@ -85,8 +124,10 @@ def started_at() -> dt.datetime | None:
 
 
 def claude() -> int | None:
-    # only this task's project dir (claude-code names it after the cwd, /app)
-    total = 0
+    # Native CC emits the same whole-message usage once per content block.
+    # Deduplicate by provider message ID when present, including nested subagent sessions.
+    messages: dict[str, int] = {}
+    unkeyed = 0
     for pat in claude_logs():
         for line in _lines(pat):
             if '"usage"' not in line:
@@ -95,9 +136,17 @@ def claude() -> int | None:
                 d = json.loads(line)
                 if d.get("type") != "assistant":
                     continue
-                total += (d.get("message") or {}).get("usage", {}).get("output_tokens") or 0
-            except Exception:
-                pass
+                m = d.get("message") or {}
+                ident = m.get("id")
+                value = (m.get("usage") or {}).get("output_tokens")
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    if ident:
+                        messages[ident] = max(messages.get(ident, 0), value)
+                    else:
+                        unkeyed += value
+            except (ValueError, TypeError, AttributeError):
+                continue
+    total = sum(messages.values()) + unkeyed
     return total or None
 
 
@@ -150,7 +199,6 @@ def qwen() -> int | None:
     return total or None
 
 
-
 def kimi() -> int | None:
     """kimi-cli tees a JSON-RPC event stream; StatusUpdate carries the turn's usage."""
     total, pending = 0, 0
@@ -195,6 +243,49 @@ def grok() -> int | None:
     return total or None
 
 
+def muse() -> int | None:
+    """Sum provider goal_usage_attribution output_tokens across Muse Code sessions."""
+    _, files = _muse_sessions()
+    if not files:
+        return None
+    total = 0
+    seen: set[str] = set()
+    for f in files:
+        try:
+            fh = open(f, errors="ignore")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                if '"goal_usage_attribution"' not in line:
+                    continue
+                try:
+                    ev = ((json.loads(line).get("payload") or {}).get("event") or {})
+                except Exception:
+                    continue
+                if ev.get("kind") != "goal_usage_attribution":
+                    continue
+                attr = ev.get("record")
+                if not isinstance(attr, dict) or attr.get("usage_family") != "provider":
+                    continue
+                qty = attr.get("quantity")
+                if not isinstance(qty, dict) or qty.get("reported") is not True:
+                    continue
+                uid = attr.get("usage_id")
+                if uid is not None:
+                    if uid in seen:
+                        continue
+                    seen.add(uid)
+                out = qty.get("output_tokens")
+                if (
+                    isinstance(out, (int, float))
+                    and not isinstance(out, bool)
+                    and out >= 0
+                ):
+                    total += int(out)
+    return total or None
+
+
 def _fire(state: str, marks, pct: float):
     reached = [c for c in marks if pct >= c]
     if not reached:
@@ -210,7 +301,7 @@ def _fire(state: str, marks, pct: float):
     return mark
 
 
-READERS = (codex, claude, gemini, qwen, kimi, grok)
+READERS = (codex, claude, gemini, qwen, kimi, grok, muse)
 
 
 def main() -> None:
@@ -241,8 +332,6 @@ def main() -> None:
             pct = elapsed / TIMEOUT * 100
             if _fire(TIME_STATE, TIME_CHECKPOINTS, pct):
                 print(f"[budget] {elapsed / 60:.0f} / {TIMEOUT / 60:.0f} min elapsed ({pct:.1f}%)" + TIME_OUT)
-
-
 
 
 if __name__ == "__main__":
