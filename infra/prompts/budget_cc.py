@@ -46,6 +46,24 @@ def claude_logs() -> list[str]:
     return [f"{r}/projects/-app/**/*.jsonl" for r in roots if r]
 
 
+def _muse_sessions() -> tuple[str | None, list[str]]:
+    """Active Muse Code root session.jsonl and any nested subagent session.jsonl files."""
+    bases = [os.environ.get("XDG_DATA_HOME"), "/logs/agent/musecode/xdg-data"]
+    candidates = []
+    for base in dict.fromkeys(b for b in bases if b):
+        sroot = os.path.join(base, "muse", "sessions")
+        for f in glob.glob(f"{sroot}/**/session.jsonl", recursive=True):
+            if "subagent" not in os.path.relpath(f, sroot).split(os.sep):
+                candidates.append(f)
+    if not candidates:
+        return None, []
+    root = max(candidates, key=os.path.getmtime)
+    subs = sorted(
+        glob.glob(f"{os.path.dirname(root)}/subagent/**/session.jsonl", recursive=True)
+    )
+    return root, [root, *subs]
+
+
 def _lines(pattern: str):
     for f in sorted(glob.glob(os.path.expanduser(pattern), recursive=True)):
         try:
@@ -67,6 +85,32 @@ def started_at() -> dt.datetime | None:
                         return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
                 except Exception:
                     break
+    for line in _lines("~/.grok/sessions/*/*/events.jsonl"):
+        try:
+            ts = json.loads(line).get("ts")
+            if ts:
+                return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        except Exception:
+            continue
+    muse_root, _ = _muse_sessions()
+    if muse_root:
+        try:
+            with open(muse_root, errors="ignore") as fh:
+                for line in fh:
+                    try:
+                        micros = json.loads(line).get("recorded_at")
+                        if (
+                            isinstance(micros, (int, float))
+                            and not isinstance(micros, bool)
+                            and micros > 0
+                        ):
+                            return dt.datetime.fromtimestamp(
+                                micros / 1_000_000, dt.timezone.utc
+                            )
+                    except Exception:
+                        continue
+        except OSError:
+            pass
     # Every harness gets its stdout teed here when the agent phase starts.
     stamps = [os.path.getmtime(f) for f in glob.glob("/logs/agent/*.txt")]
     if stamps:
@@ -76,10 +120,13 @@ def started_at() -> dt.datetime | None:
 
 def claude() -> int | None:
     # Native CC emits the same whole-message usage once per content block.
-    # Deduplicate by provider message ID, including nested subagent sessions.
-    messages = {}
+    # Deduplicate by provider message ID when present, including nested subagent sessions.
+    messages: dict[str, int] = {}
+    unkeyed = 0
     for pat in claude_logs():
         for line in _lines(pat):
+            if '"usage"' not in line:
+                continue
             try:
                 d = json.loads(line)
                 if d.get("type") != "assistant":
@@ -87,11 +134,15 @@ def claude() -> int | None:
                 m = d.get("message") or {}
                 ident = m.get("id")
                 value = (m.get("usage") or {}).get("output_tokens")
-                if ident and isinstance(value, int) and not isinstance(value, bool) and value >= 0:
-                    messages[ident] = max(messages.get(ident, 0), value)
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    if ident:
+                        messages[ident] = max(messages.get(ident, 0), value)
+                    else:
+                        unkeyed += value
             except (ValueError, TypeError, AttributeError):
                 continue
-    return sum(messages.values()) if messages else None
+    total = sum(messages.values()) + unkeyed
+    return total or None
 
 
 def _gemini_out(msg: dict) -> int:
@@ -143,7 +194,6 @@ def qwen() -> int | None:
     return total or None
 
 
-
 def kimi() -> int | None:
     """kimi-cli tees a JSON-RPC event stream; StatusUpdate carries the turn's usage."""
     total, pending = 0, 0
@@ -160,6 +210,7 @@ def kimi() -> int | None:
         elif etype in ("TurnEnd", "StepBegin"):
             total, pending = total + pending, 0
     return (total + pending) or None
+
 
 def _fire(state: str, marks, pct: float):
     reached = [c for c in marks if pct >= c]
@@ -192,7 +243,76 @@ def kimi_code() -> int | None:
     return total or None
 
 
-READERS = (codex, claude, gemini, qwen, kimi, kimi_code)
+def grok() -> int | None:
+    """Sum per-call output usage from grok-build's streaming JSON log."""
+    total = 0
+    for line in _lines("/logs/agent/grok-build.txt"):
+        if '"usage"' not in line:
+            continue
+        try:
+            event = json.loads(line)
+        except Exception:
+            continue
+        if not isinstance(event, dict) or event.get("type") != "usage":
+            continue
+        usage = event.get("usage")
+        if not isinstance(usage, dict):
+            continue
+        output_tokens = usage.get("output_tokens")
+        if (
+            not isinstance(output_tokens, int)
+            or isinstance(output_tokens, bool)
+            or output_tokens < 0
+        ):
+            continue
+        total += output_tokens
+    return total or None
+
+
+def muse() -> int | None:
+    """Sum provider goal_usage_attribution output_tokens across Muse Code sessions."""
+    _, files = _muse_sessions()
+    if not files:
+        return None
+    total = 0
+    seen: set[str] = set()
+    for f in files:
+        try:
+            fh = open(f, errors="ignore")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                if '"goal_usage_attribution"' not in line:
+                    continue
+                try:
+                    ev = ((json.loads(line).get("payload") or {}).get("event") or {})
+                except Exception:
+                    continue
+                if ev.get("kind") != "goal_usage_attribution":
+                    continue
+                attr = ev.get("record")
+                if not isinstance(attr, dict) or attr.get("usage_family") != "provider":
+                    continue
+                qty = attr.get("quantity")
+                if not isinstance(qty, dict) or qty.get("reported") is not True:
+                    continue
+                uid = attr.get("usage_id")
+                if uid is not None:
+                    if uid in seen:
+                        continue
+                    seen.add(uid)
+                out = qty.get("output_tokens")
+                if (
+                    isinstance(out, (int, float))
+                    and not isinstance(out, bool)
+                    and out >= 0
+                ):
+                    total += int(out)
+    return total or None
+
+
+READERS = (codex, claude, gemini, qwen, kimi, kimi_code, grok, muse)
 
 
 def main() -> None:
@@ -223,8 +343,6 @@ def main() -> None:
             pct = elapsed / TIMEOUT * 100
             if _fire(TIME_STATE, TIME_CHECKPOINTS, pct):
                 print(f"[budget] {elapsed / 60:.0f} / {TIMEOUT / 60:.0f} min elapsed ({pct:.1f}%)" + TIME_OUT)
-
-
 
 
 if __name__ == "__main__":
