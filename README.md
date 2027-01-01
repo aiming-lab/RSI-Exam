@@ -314,14 +314,24 @@ If the log says `Not signed in`, the login in `keys/grok-auth.json` has expired.
 <details>
 <summary><b>musecode</b> (Muse Wonder Full)</summary>
 
-One-time setup, download the Muse CLI:
+One-time setup:
 
-```bash
-mkdir -p bin
-curl -fL -o bin/muse-bin-1.4.13-R6996.1 'https://lookaside.facebook.com/lookaside/muse/download/?channel=muse&version=1.4.13-R6996.1&file=muse-x86-linux'
-sha256sum bin/muse-bin-1.4.13-R6996.1   # must be 51e97f8de0aa175080e6576cbc055510a95dfe0ededf175c7f6b34fc8e3bf524
-chmod 755 bin/muse-bin-1.4.13-R6996.1
-```
+1. Download the Muse CLI:
+
+   ```bash
+   mkdir -p bin
+   curl -fL -o bin/muse-bin-1.4.13-R6996.1 'https://lookaside.facebook.com/lookaside/muse/download/?channel=muse&version=1.4.13-R6996.1&file=muse-x86-linux'
+   sha256sum bin/muse-bin-1.4.13-R6996.1   # must be 51e97f8de0aa175080e6576cbc055510a95dfe0ededf175c7f6b34fc8e3bf524
+   chmod 755 bin/muse-bin-1.4.13-R6996.1
+   ```
+
+2. Install harbor 0.24 in its own environment. The adapter imports `harbor.agents.model_connection`,
+   which harbor 0.25 and later no longer include:
+
+   ```bash
+   uv venv bin/harbor-0.24 --python 3.12
+   uv pip install --python bin/harbor-0.24/bin/python harbor==0.24.0
+   ```
 
 Run:
 
@@ -333,7 +343,7 @@ export MUSE_BINARY_HOST_PATH=$PWD/bin/muse-bin-1.4.13-R6996.1
 export MUSE_SESSION_ID=rsi-exam-muse-$(date +%Y%m%d%H%M%S)
 M=muse-wonder-full-1.0
 
-harbor run -p tasks/<task> -a harbor_ext.musecode:MuseCode -m $M -e docker -y -n 1 -k 1 -r 0 \
+bin/harbor-0.24/bin/harbor run -p tasks/<task> -a harbor_ext.musecode:MuseCode -m $M -e docker -y -n 1 -k 1 -r 0 \
   --ak reasoning_effort=max --ak contributor_mode=on --ak muse_binary_path=/opt/muse/muse \
   --ak prompt_template_path=$PWD/infra/prompts/autoresearch.j2 \
   --extra-docker-compose $PWD/infra/prompts/mount.yaml \
@@ -343,9 +353,11 @@ harbor run -p tasks/<task> -a harbor_ext.musecode:MuseCode -m $M -e docker -y -n
 
 </details>
 
-Every task runs `no-network` in both the agent and the verifier phase — the `--allow-agent-host`
-lines above are the only opening, and they are supplied at run time so no endpoint is ever baked
-into a task. Full specification: [`docs/network-policy.md`](docs/network-policy.md).
+Every public task except `locomo_longterm_memory` runs `no-network` in both the agent and the verifier
+phase. For those tasks the `--allow-agent-host` lines above are the only opening, and they are supplied
+at run time, so no endpoint is baked into the task. `locomo_longterm_memory` calls a model itself, so its
+`task.toml` also allows OpenAI and Azure hosts in both phases. Full specification:
+[`docs/network-policy.md`](docs/network-policy.md).
 
 ## 📊 Running a Batch
 
